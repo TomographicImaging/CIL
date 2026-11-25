@@ -120,9 +120,6 @@ class BlockTikhonovOperator(BlockOperator):
         self.struct_operator = struct_operator
         self.scaled_reg_operator = ScaledOperator(struct_operator, regalpha)
 
-        # Accumulator for the allocation-free adjoint; needed whenever L != I.
-        if tmp_domain is None and not self.struct_is_identity:
-            tmp_domain = solution_geometry.allocate(0)
         self.tmp_domain = tmp_domain
 
         super(BlockTikhonovOperator, self).__init__(
@@ -208,11 +205,13 @@ class BlockTikhonovOperator(BlockOperator):
 
         self.operator.adjoint(x[0], out=out)
 
-        if self.tmp_domain is None:
+        if self.struct_is_identity:
             # L = I, so the second row is a plain scaling and needs no
             # accumulator at all.
             return out.sapyb(1.0, x[1], self.regalpha, out=out)
 
+        if self.tmp_domain is None:
+            self.tmp_domain = self.domain_geometry().allocate(0)
         self.struct_operator.adjoint(x[1], out=self.tmp_domain)
         return out.sapyb(1.0, self.tmp_domain, self.regalpha, out=out)
 

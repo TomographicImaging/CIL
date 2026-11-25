@@ -268,7 +268,16 @@ class LSQR(Algorithm):
             self.u /= self.beta
 
         # v = operator^* u / alpha
-        self.operator.adjoint(self.u, out=self.v)
+        if self.block_form:
+            # A^* u0 + alpha L^* u1, accumulated through tmp_iterate so the
+            # operator never needs its own domain accumulator
+            self.operator.operator.adjoint(self.u[0], out=self.v)
+            self.operator.struct_operator.adjoint(self.u[1],
+                                                  out=self.tmp_iterate)
+            self.v.sapyb(1., self.tmp_iterate, self.operator.regalpha,
+                         out=self.v)
+        else:
+            self.operator.adjoint(self.u, out=self.v)
         self.alpha = self.v.norm()
         if self.alpha > 0:
             self.v /= self.alpha
@@ -293,9 +302,17 @@ class LSQR(Algorithm):
             raise StopIteration
         self.u /= self.beta
 
-        # Update v in GKB
-        self.operator.adjoint(self.u, out=self.tmp_iterate)
-        self.v.sapyb(-self.beta, self.tmp_iterate, 1., out=self.v)
+        # Update v in GKB: v = operator^* u - beta v
+        if self.block_form:
+            self.operator.operator.adjoint(self.u[0], out=self.tmp_iterate)
+            self.v.sapyb(-self.beta, self.tmp_iterate, 1., out=self.v)
+            self.operator.struct_operator.adjoint(self.u[1],
+                                                  out=self.tmp_iterate)
+            self.v.sapyb(1., self.tmp_iterate, self.operator.regalpha,
+                         out=self.v)
+        else:
+            self.operator.adjoint(self.u, out=self.tmp_iterate)
+            self.v.sapyb(-self.beta, self.tmp_iterate, 1., out=self.v)
         self.alpha = self.v.norm()
         if self.alpha > 0:
             self.v /= self.alpha

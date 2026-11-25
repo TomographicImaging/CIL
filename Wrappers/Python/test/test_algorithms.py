@@ -2263,6 +2263,27 @@ class TestLSQR(CCPiTestClass):
             self.assertNumpyArrayAlmostEqual(lsqr.get_output().as_array(),
                                              minimiser, 3)
 
+    def test_block_form_struct_operator_without_accumulator(self):
+        # block form with a weighted L != I reaches the generalised
+        # minimiser and never allocates the operator's tmp_domain
+        alpha = 0.5
+        A = self.Aop.A
+        L = np.random.uniform(-1, 1, (30, self.n)).astype('float32')
+        w = np.random.uniform(0.5, 1.5, 30).astype('float32')
+        weighted = WeightedOperator(self.ig, operator=MatrixOperator(L))
+        weights = weighted.range_geometry().allocate(0)
+        weights.fill(w)
+        weighted.set_weights(weights)
+        WL = w[:, None] * L
+        minimiser = np.linalg.solve(A.T @ A + alpha**2 * WL.T @ WL,
+                                    A.T @ self.bop.as_array())
+        lsqr = LSQR(initial=self.initial_zero, operator=self.Aop,
+                    data=self.bop, alpha=alpha, struct_operator=weighted)
+        lsqr.run(200, verbose=0)
+        self.assertNumpyArrayAlmostEqual(lsqr.get_output().as_array(),
+                                         minimiser, 3)
+        self.assertIsNone(lsqr.operator.tmp_domain)
+
     def test_breakdown_stops_instead_of_returning_nan(self):
         # K = [I; alpha*I] gives K^T K proportional to the identity, which
         # LSQR solves exactly in one iteration; running on would divide by zero

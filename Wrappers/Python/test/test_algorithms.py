@@ -34,7 +34,7 @@ from cil.optimisation.utilities import ArmijoStepSizeRule, ConstantStepSize, Sam
 from cil.optimisation.algorithms.APGD import NesterovMomentum, ScalarMomentumCoefficient, ConstantMomentum
 from cil.optimisation.operators import IdentityOperator, AdjointOperator
 from cil.optimisation.operators import GradientOperator, BlockOperator, MatrixOperator
-from cil.optimisation.operators import TikhonovOperator, BlockTikhonovOperator, WeightedOperator
+from cil.optimisation.operators import TikhonovOperator, BlockTikhonovOperator, WeightedOperator, WaveletOperator
 
 
 
@@ -2448,6 +2448,44 @@ class TestIRLS(CCPiTestClass):
             residual = self.Aop.A @ u - self.bop.as_array()
             expected = residual @ residual + self.alpha**2 * np.abs(u).sum()
             self.assertAlmostEqual(expected, irls.loss[-1], places=4)
+
+        # with L != I, in both forms (standard needs an orthogonal, square L)
+        ig = ImageGeometry(8, 8)
+        b = ig.allocate('random', seed=42)
+        for form, L in (('block', GradientOperator(ig)),
+                        ('standard', WaveletOperator(ig, wname='haar', level=1))):
+            irls = IRLS(initial=ig.allocate(0), operator=IdentityOperator(ig),
+                        data=b, alpha=self.alpha, struct_operator=L,
+                        inner_solver=CGLS, form=form, max_inner_iteration=4)
+            irls.run(3, verbose=0)
+            u = irls.get_output()
+            expected = (((u - b).as_array()**2).sum()
+                        + self.alpha**2 * L.direct(u).abs().sum())
+            self.assertAlmostEqual(expected, irls.loss[-1],
+                                   delta=1e-5 * expected)
+
+    def test_borrows_inner_workspace(self):
+        # in block form W L borrows the inner solver's idle Range(L)
+        # workspace; sharing it must not change the result
+        ig = ImageGeometry(8, 8)
+        b = ig.allocate('random', seed=43)
+        for solver in (LSQR, CGLS):
+            outputs = []
+            for share in (True, False):
+                irls = IRLS(initial=ig.allocate(0),
+                            operator=IdentityOperator(ig), data=b,
+                            alpha=self.alpha,
+                            struct_operator=GradientOperator(ig),
+                            inner_solver=solver, max_inner_iteration=5)
+                if share:
+                    self.assertIs(irls.weighted_operator.tmp_range,
+                                  irls.inner_solver.range_workspace[1])
+                else:
+                    irls.weighted_operator.tmp_range = \
+                        irls.weighted_operator.range_geometry().allocate(0)
+                irls.run(4, verbose=0)
+                outputs.append(irls.get_output().as_array().copy())
+            np.testing.assert_array_equal(outputs[0], outputs[1])
 
     def test_inner_solvers_agree(self):
         outputs = {}

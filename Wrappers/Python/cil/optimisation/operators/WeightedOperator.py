@@ -41,7 +41,8 @@ class WeightedOperator(LinearOperator):
     operator: `LinearOperator`, default None
         :math:`L`. ``None`` means the identity, and the stage is skipped.
     tmp_range: DataContainer, default None
-        Scratch in ``Range(L)`` to borrow instead of allocating.
+        Scratch in ``Range(L)`` to borrow instead of allocating. If None, it
+        is allocated on first use.
     """
 
     def __init__(self, domain_geometry, operator=None, tmp_range=None):
@@ -65,10 +66,13 @@ class WeightedOperator(LinearOperator):
             domain_geometry=range_geometry,
         )
 
-        # Only a genuine two-stage composition needs an intermediate.
-        if tmp_range is None and not self.operator_is_identity:
-            tmp_range = range_geometry.allocate(0)
         self.tmp_range = tmp_range
+
+    def _get_tmp_range(self):
+        """The ``Range(L)`` scratch, allocated on first use unless borrowed."""
+        if self.tmp_range is None:
+            self.tmp_range = self.range_geometry().allocate(0)
+        return self.tmp_range
 
     @property
     def weights(self):
@@ -150,8 +154,9 @@ class WeightedOperator(LinearOperator):
             # Domain(L) is Range(L); L^* is a no-op.
             return self.weight_operator.adjoint(x, out=out)
 
-        self.weight_operator.adjoint(x, out=self.tmp_range)
-        return self.operator.adjoint(self.tmp_range, out=out)
+        tmp_range = self._get_tmp_range()
+        self.weight_operator.adjoint(x, out=tmp_range)
+        return self.operator.adjoint(tmp_range, out=out)
 
     def inverse(self, x, out=None):
         r"""Returns :math:`y` such that :math:`W L y = x`, as :math:`L^* W^{-1} x`.
@@ -179,8 +184,9 @@ class WeightedOperator(LinearOperator):
             x.divide(self.weights, out=out)
             return out
 
-        x.divide(self.weights, out=self.tmp_range)
-        return self.operator.adjoint(self.tmp_range, out=out)
+        tmp_range = self._get_tmp_range()
+        x.divide(self.weights, out=tmp_range)
+        return self.operator.adjoint(tmp_range, out=out)
 
     def inverse_adjoint(self, x, out=None):
         r"""Returns :math:`y` such that :math:`(W L)^* y = x`, as :math:`W^{-1} L x`.

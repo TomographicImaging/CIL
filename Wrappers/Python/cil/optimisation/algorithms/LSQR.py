@@ -208,6 +208,9 @@ class LSQR(Algorithm):
         else:
             self.u = data.copy()
         self.tmp_range = self.u.copy()
+        if self.block_form:
+            # tmp_range is free while operator.adjoint runs
+            self.operator.lend_range_workspace(self.tmp_range)
 
         self.initialise_variables()
 
@@ -219,6 +222,11 @@ class LSQR(Algorithm):
         """False for standard-form LSQR, which damps the step rather than the
         solution; block form warm starts like any other."""
         return not self.standard_form
+
+    @property
+    def range_workspace(self):
+        """``Range(operator)`` scratch, free between calls to ``update``."""
+        return self.tmp_range
 
     def solution_geometry(self):
         """The geometry of the physical solution space."""

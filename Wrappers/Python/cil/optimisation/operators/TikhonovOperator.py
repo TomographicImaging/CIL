@@ -140,6 +140,17 @@ class BlockTikhonovOperator(BlockOperator):
         """Update the regularisation parameter in place."""
         self.scaled_reg_operator.scalar = value
 
+    def lend_range_workspace(self, workspace):
+        r"""Lends ``workspace[1]`` to a weighted :math:`L` as its adjoint
+        scratch, unless it already has one. ``workspace`` must hold nothing
+        live while :meth:`adjoint` runs.
+        """
+        struct = self.struct_operator
+        if (isinstance(struct, WeightedOperator)
+                and not struct.operator_is_identity
+                and struct.tmp_range is None):
+            struct.tmp_range = workspace[1]
+
     def adjoint(self, x, out=None):
         r"""Returns :math:`K^* x = A^* x_0 + \alpha L^* x_1`.
         Overrides ``BlockOperator.adjoint``, which allocates a domain

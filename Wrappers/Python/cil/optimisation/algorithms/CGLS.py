@@ -152,6 +152,9 @@ class CGLS(Algorithm):
         else:
             self.r = data.copy()
         self.q = self.r.copy()
+        if self.block_form:
+            # q is free while operator.adjoint runs
+            self.operator.lend_range_workspace(self.q)
 
         self.initialise_variables()
 
@@ -163,6 +166,11 @@ class CGLS(Algorithm):
         """Always True: CGLS subtracts the :math:`\\alpha^2 x` term explicitly,
         so it can be started from a non zero initialisation in either form."""
         return True
+
+    @property
+    def range_workspace(self):
+        """``Range(operator)`` scratch, free between calls to ``update``."""
+        return self.q
 
     def solution_geometry(self):
         """The geometry of the physical solution space."""

@@ -17,7 +17,6 @@
 # CIL Developers and contributers, listed at: https://github.com/TomographicImaging/CIL/blob/master/NOTICE.txt
 
 from cil.optimisation.algorithms import LSQR, CGLS, Algorithm
-from cil.optimisation.functions import L1Norm
 from cil.optimisation.operators import WeightedOperator
 from cil.optimisation.utilities.callbacks import (CGLSEarlyStopping,
                                                   IRLSEarlyStopping)
@@ -213,14 +212,24 @@ class IRLS(Algorithm):
         """
         The L1 objective ||Au-b||^2 + alpha^2 ||Lu||_1 at the current
         solution, at the cost of one application of A and of L per calculation. Called every ``update_objective_interval outer iterations. ``.
+        Evaluated in the inner solver's free workspace, without allocating.
         """
-        u = self.inner_solver.get_output()
+        u = self.inner_solver.get_output(out=self.tmp_solution)
 
-        residual = self.inner_solver.operator.operator.direct(u)
+        workspace = self.inner_solver.range_workspace
+        if self.inner_solver.block_form:
+            residual, structure = workspace[0], workspace[1]
+        else:
+            residual = workspace
+            structure = self.weighted_operator._get_tmp_range()
+
+        self.inner_solver.operator.operator.direct(u, out=residual)
         residual.sapyb(1.0, self.inner_solver.data, -1.0, out=residual)
         data_term = residual.squared_norm()
 
-        reg_term = L1Norm()(self.weighted_operator.operator.direct(u))
+        self.weighted_operator.operator.direct(u, out=structure)
+        structure.abs(out=structure)
+        reg_term = structure.sum()
         self.loss.append(data_term
                          + self.inner_solver.regalpha**2 * reg_term)
 

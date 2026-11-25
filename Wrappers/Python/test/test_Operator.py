@@ -271,6 +271,13 @@ class TestOperator(CCPiTestClass):
         self.assertNumpyArrayAlmostEqual(op.direct(x).as_array(),
                                          expected.as_array(), decimal=5)
 
+        # complex weights are conjugated in the adjoint
+        igc = ImageGeometry(8, 8, dtype=numpy.complex64)
+        op = WeightedOperator(igc)
+        op.set_weights(1 + 2j)
+        numpy.testing.assert_allclose(op.adjoint(igc.allocate(1)).as_array(),
+                                      1 - 2j)
+
     def test_WeightedOperator_set_weights(self):
         def leaves(container):
             if hasattr(container, 'containers'):

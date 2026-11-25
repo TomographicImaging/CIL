@@ -17,6 +17,8 @@
 # CIL Developers, listed at:
 # https://github.com/TomographicImaging/CIL/blob/master/NOTICE.txt
 
+import numpy
+
 from cil.optimisation.operators import (
     LinearOperator,
     IdentityOperator,
@@ -67,6 +69,23 @@ class WeightedOperator(LinearOperator):
         )
 
         self.tmp_range = tmp_range
+        self._complex_weights = self._is_complex(self.weights)
+
+    @staticmethod
+    def _is_complex(container):
+        if hasattr(container, "containers"):
+            return any(WeightedOperator._is_complex(c)
+                       for c in container.containers)
+        return numpy.issubdtype(container.dtype, numpy.complexfloating)
+
+    def _weigh(self, x, out, conjugate=False):
+        """``W x``, or ``W^* x``, into ``out``. Real weights use sapyb, which
+        runs on the multithreaded C library rather than numpy."""
+        if self._complex_weights:
+            if conjugate:
+                return self.weight_operator.adjoint(x, out=out)
+            return self.weight_operator.direct(x, out=out)
+        return x.sapyb(self.weights, x, 0.0, out=out)
 
     def _get_tmp_range(self):
         """The ``Range(L)`` scratch, allocated on first use unless borrowed."""
@@ -128,9 +147,7 @@ class WeightedOperator(LinearOperator):
             out = self.range_geometry().allocate(0)
 
         self.operator.direct(x, out=out)
-        self.weight_operator.direct(out, out=out)
-
-        return out
+        return self._weigh(out, out)
 
     def adjoint(self, x, out=None):
         r"""Returns :math:`L^* W^* x`.
@@ -152,10 +169,10 @@ class WeightedOperator(LinearOperator):
 
         if self.operator_is_identity:
             # Domain(L) is Range(L); L^* is a no-op.
-            return self.weight_operator.adjoint(x, out=out)
+            return self._weigh(x, out, conjugate=True)
 
         tmp_range = self._get_tmp_range()
-        self.weight_operator.adjoint(x, out=tmp_range)
+        self._weigh(x, tmp_range, conjugate=True)
         return self.operator.adjoint(tmp_range, out=out)
 
     def inverse(self, x, out=None):

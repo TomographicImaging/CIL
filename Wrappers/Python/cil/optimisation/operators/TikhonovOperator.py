@@ -151,6 +151,36 @@ class BlockTikhonovOperator(BlockOperator):
                 and struct.tmp_range is None):
             struct.tmp_range = workspace[1]
 
+    def direct(self, x, out=None):
+        r"""Returns :math:`K x = [A x;\ \alpha L x]`.
+        Overrides ``BlockOperator.direct`` to scale by :math:`\alpha` with
+        sapyb, on the multithreaded C library, rather than in numpy. Only the
+        two-row shape is handled here; anything else falls back to the base
+        class.
+
+        Parameters
+        ----------
+        x: DataContainer
+            Element in the domain of the operator.
+        out: BlockDataContainer, default None
+            If out is not None the result is filled in out, otherwise a new
+            object is returned.
+
+        Returns
+        -------
+        BlockDataContainer containing the result.
+        """
+        if self.shape != (2, 1) or hasattr(x, 'containers'):
+            return super(BlockTikhonovOperator, self).direct(x, out=out)
+
+        if out is None:
+            out = self.range_geometry().allocate(0)
+
+        self.operator.direct(x, out=out[0])
+        self.struct_operator.direct(x, out=out[1])
+        out[1].sapyb(self.regalpha, out[1], 0.0, out=out[1])
+        return out
+
     def adjoint(self, x, out=None):
         r"""Returns :math:`K^* x = A^* x_0 + \alpha L^* x_1`.
         Overrides ``BlockOperator.adjoint``, which allocates a domain

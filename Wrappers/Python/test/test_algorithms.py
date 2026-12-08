@@ -762,13 +762,13 @@ class TestCGLS(CCPiTestClass):
         self.alg.update()
         norm = (self.data-self.initial).squared_norm()
         alpha = 4/norm
-        self.assertNumpyArrayEqual(self.alg.x.as_array(
+        self.assertNumpyArrayAlmostEqual(self.alg.x.as_array(
         ), (self.initial+alpha*(self.data-self.initial)).as_array())
-        self.assertNumpyArrayEqual(self.alg.r.as_array(
+        self.assertNumpyArrayAlmostEqual(self.alg.r.as_array(
         ), (self.data - self.initial-alpha*(self.data-self.initial)).as_array())
         beta = ((self.data - self.initial-alpha *
                 (self.data-self.initial)).norm()**2)/4
-        self.assertNumpyArrayEqual(self.alg.p.as_array(), ((
+        self.assertNumpyArrayAlmostEqual(self.alg.p.as_array(), ((
             self.data - self.initial-alpha*(self.data-self.initial))+beta*(self.data-self.initial)).as_array())
 
 

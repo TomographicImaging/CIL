@@ -35,6 +35,9 @@ requirements:
     - cmake >=3.16
     - ninja
     - ${{ compiler('cxx') }}
+    # pin minimum supported glibc ~=2.28 (RHEL/Rocky 8+)
+    - if: linux
+      then: sysroot_linux-64 2.28.*
   host:
     - if: linux
       then: libgomp

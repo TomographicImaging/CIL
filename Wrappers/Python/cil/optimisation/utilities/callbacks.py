@@ -152,14 +152,17 @@ class EarlyStoppingObjectiveValue(Callback):
     -----
     This callback only compares the last two calculated objective values. If `update_objective_interval` is greater than 1, the objective value is not calculated at each iteration (which is the default behaviour), only every `update_objective_interval` iterations.
 
+    For primal-dual algorithms such as PDHG and SPDHG, the primal objective is compared.
+
     '''
     def __init__(self, threshold=1e-6):
         self.threshold=threshold
 
 
     def __call__(self, algorithm):
-        if len(algorithm.loss)>=2:
-            if np.abs(algorithm.loss[-1]-algorithm.loss[-2])<self.threshold:
+        # `objective` is the primal value for algorithms whose `loss` is [primal, dual, gap]
+        if len(algorithm.objective)>=2:
+            if np.abs(algorithm.objective[-1]-algorithm.objective[-2])<self.threshold:
                 raise StopIteration
 
 class CGLSEarlyStopping(Callback):

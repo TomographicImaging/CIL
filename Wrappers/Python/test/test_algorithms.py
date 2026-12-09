@@ -1620,15 +1620,24 @@ class TestCallbacks(unittest.TestCase):
         ig = ImageGeometry(10, 2)
         np.random.seed(2)
         alg = MagicMock()
-        alg.loss = [5]
+        alg.objective = [5]
         callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
-        alg.loss = []
+        alg.objective = []
         callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
-        alg.loss = [5, 10]
+        alg.objective = [5, 10]
         callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
-        alg.loss = [5, 5.001]
+        alg.objective = [5, 5.001]
         with self.assertRaises(StopIteration):
             callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
+
+    def test_EarlyStoppingObjectiveValue_PDHG(self):
+        # PDHG stores [primal, dual, gap] in loss, the callback uses the primal
+        ig = ImageGeometry(3, 2)
+        alg = PDHG(f=L2NormSquared(b=ig.allocate(1.)), g=ZeroFunction(),
+                   operator=IdentityOperator(ig), update_objective_interval=1)
+        alg.run(100, callbacks=[callbacks.EarlyStoppingObjectiveValue(0.1)])
+        self.assertLess(alg.iteration, 100)
+        self.assertLess(abs(alg.objective[-1] - alg.objective[-2]), 0.1)
 
 
 class TestADMM(unittest.TestCase):

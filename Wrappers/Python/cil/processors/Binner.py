@@ -23,8 +23,10 @@ import numpy as np
 
 try:
     from cil.processors.cilacc_binner import Binner_IPP
+    from cil.framework import cilacc
+    cilacc.Binner_new  # dlsym probe: symbol absent when cilacc is built without IPP
     has_ipp = True
-except:
+except (ImportError, AttributeError):
     has_ipp = False
 
 # Note to developers: Binner and Slicer share a lot of common code

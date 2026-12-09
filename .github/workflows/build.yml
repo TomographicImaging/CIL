@@ -77,13 +77,13 @@ jobs:
         if ${{ startsWith(github.ref, 'refs/tags') || github.event_name == 'workflow_dispatch' }}; then
           echo "python-version=[3.11, 3.12]" >> $GITHUB_OUTPUT
           echo "numpy-version=[1.26, '2.0', 2.1, 2.2, 2.3, 2.4]" >> $GITHUB_OUTPUT
-          echo "os=['ubuntu', 'windows']" >> $GITHUB_OUTPUT
+          echo "os=['ubuntu', 'windows', 'macos']" >> $GITHUB_OUTPUT
           include_max=true
         else
           echo "python-version=['3.10']" >> $GITHUB_OUTPUT
           echo "numpy-version=[2]" >> $GITHUB_OUTPUT
           if ${{ github.ref == 'refs/heads/master' }}; then
-            echo "os=['ubuntu', 'windows']" >> $GITHUB_OUTPUT
+            echo "os=['ubuntu', 'windows', 'macos']" >> $GITHUB_OUTPUT
             include_max=true
           else
             echo "os=['ubuntu']" >> $GITHUB_OUTPUT
@@ -91,15 +91,15 @@ jobs:
           fi
         fi
         if $include_max; then
-          echo "include=[{'os': 'ubuntu', 'python-version': 3.13, 'numpy-version': 2}, {'os': 'windows', 'python-version': 3.13, 'numpy-version': 2}]" >> $GITHUB_OUTPUT
-          echo "conda-include=[{'os': 'ubuntu', 'python-version': 3.13}, {'os': 'windows', 'python-version': 3.13}]" >> $GITHUB_OUTPUT
+          echo "include=[{'os': 'ubuntu', 'python-version': 3.13, 'numpy-version': 2}, {'os': 'windows', 'python-version': 3.13, 'numpy-version': 2}, {'os': 'macos', 'python-version': 3.13, 'numpy-version': 2}]" >> $GITHUB_OUTPUT
+          echo "conda-include=[{'os': 'ubuntu', 'python-version': 3.13}, {'os': 'windows', 'python-version': 3.13}, {'os': 'macos', 'python-version': 3.13}]" >> $GITHUB_OUTPUT
         else
           echo "include=[]" >> $GITHUB_OUTPUT
           echo "conda-include=[]" >> $GITHUB_OUTPUT
         fi
   test:
     defaults: {run: {shell: 'bash -el {0}'}}
-    runs-on: ${{ matrix.os }}-${{ matrix.os == 'ubuntu' && '24.04' || '2022' }}
+    runs-on: ${{ matrix.os }}-latest
     needs: test-matrix
     strategy:
       matrix:
@@ -111,7 +111,10 @@ jobs:
     - uses: actions/checkout@v6
       with: {fetch-depth: 0, submodules: recursive}
     - name: set requirements
-      run: sed -ri -e 's/(.* python) .*/\1=${{ matrix.python-version }}/' -e 's/(.* numpy) .*/\1=${{ matrix.numpy-version }}/' -e 's/cuda*/cpu*/' -e '/tigre/d' scripts/cil_development.yml
+      run: sed -E -i.bak -e 's/(.* python) .*/\1=${{ matrix.python-version }}/' -e 's/(.* numpy) .*/\1=${{ matrix.numpy-version }}/' -e 's/cuda*/cpu*/' -e '/tigre/d' scripts/cil_development.yml
+    - if: matrix.os == 'macos'
+      name: "osx-arm64: conda-forge::astra-toolbox, drop IPP/ccpi-regulariser"
+      run: sed -E -i.bak -e '/ipp|ccpi-regulariser/d' -e 's/- astra-toolbox::astra-toolbox.*/- conda-forge::astra-toolbox>=2=py*/' scripts/cil_development.yml
     - uses: conda-incubator/setup-miniconda@v4
       with:
         miniforge-version: latest
@@ -124,7 +127,7 @@ jobs:
     - name: test
       run: python -m unittest discover -v ./Wrappers/Python/test
   conda-build-test:
-    runs-on: ${{ matrix.os }}-${{ matrix.os == 'ubuntu' && '24.04' || '2022' }}
+    runs-on: ${{ matrix.os }}-latest
     needs: test-matrix
     strategy:
       matrix:
@@ -143,8 +146,24 @@ jobs:
       with:
         recipe-path: recipe.yaml
         rattler-build-version: v0.65.0 # https://github.com/prefix-dev/rattler-build/pull/2484
-        build-args: --experimental -c astra-toolbox -c conda-forge -c httomo -c ccpi --variant python=${{ matrix.python-version }}
+        build-args: --experimental ${{ matrix.os != 'macos' && '-c astra-toolbox' || '' }} -c conda-forge -c httomo -c ccpi --variant python=${{ matrix.python-version }}
         artifact-name: conda-py${{ matrix.python-version }}-${{ matrix.os }}
+    - if: matrix.os == 'ubuntu'
+      name: check glibc support
+      env:
+        GLIBC_MAX: '2.28' # see recipe.yaml
+      run: |
+        set -euo pipefail
+        d=$(mktemp -d)
+        unzip -q output/linux-64/*.conda 'pkg-*' -d "$d"
+        tar --zstd -xf "$d"/pkg-*.tar.zst -C "$d"
+        max=$(find "$d" -name '*.so' -type f -exec objdump -T {} + | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1 || true)
+        [[ -n "$max" ]] || { echo "FAIL: no GLIBC symbols found in package" >&2; exit 1; }
+        echo "expected max glibc symbol: GLIBC_${GLIBC_MAX} ; found: $max"
+        if [[ $(printf '%s\n%s\n' "$GLIBC_MAX" "${max#GLIBC_}" | sort -V | tail -1) != "$GLIBC_MAX" ]] ; then
+          echo "FAIL: $max > GLIBC_${GLIBC_MAX}" >&2
+          exit 1
+        fi
   conda-upload:
     if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags')
     defaults: {run: {working-directory: output}}

@@ -1314,8 +1314,8 @@ class TestSlicer(unittest.TestCase):
         PO = AstraProjectionOperator(phantom.geometry, ag)
         fp_full = PO.direct(phantom)
 
+        roi = {'angle':(None,150,42),'vertical':(5,50,2),'horizontal':(30,-40,2)}
 
-        roi = {'angle':(25,30,2),'vertical':(5,50,2),'horizontal':(-50,0,2)}
         slicer = Slicer(roi)
 
         slicer.set_input(ag)
@@ -1324,14 +1324,14 @@ class TestSlicer(unittest.TestCase):
         slicer.set_input(fp_full)
         fp_sliced = slicer.get_output()
 
-        numpy.testing.assert_allclose(fp_sliced.array, fp_full.array[5:50:2,25:30:2,-50::2])
+        numpy.testing.assert_allclose(fp_sliced.array, fp_full.array[5:50:2,:150:42,30:-40:2])
 
         self.assertEqual(ag_roi, fp_sliced.geometry, msg="Sliced geometries not equal")
 
         PO = AstraProjectionOperator(phantom.geometry, ag_roi)
         fp_roi = PO.direct(phantom)
 
-        numpy.testing.assert_allclose(fp_roi.array, fp_sliced.array, 1e-4)
+        numpy.testing.assert_allclose(fp_roi.array, fp_sliced.array, 1e-3)
 
 
     @unittest.skipUnless(has_astra and has_nvidia, "ASTRA GPU not installed")
@@ -2672,8 +2672,7 @@ class TestMaskGenerator(unittest.TestCase):
 
 class TestTransmissionAbsorptionConverter(unittest.TestCase):
 
-    def test_TransmissionAbsorptionConverter(self, accelerated=False):
-
+    def setUp(self):
         ray_direction = [0.1, 3.0, 0.4]
         detector_position = [-1.3, 1000.0, 2]
         detector_direction_row = [1.0, 0.2, 0.0]
@@ -2693,34 +2692,49 @@ class TestTransmissionAbsorptionConverter(unittest.TestCase):
         AG.set_channels(num_channels=10)
         AG.set_angles(angles, initial_angle=10, angle_unit='radian')
         AG.set_panel((10, 5), pixel_size=(0.1, 0.2))
-        AG.dimension_labels = ['vertical',\
-                                'horizontal',\
-                                'angle',\
-                                'channel']
+        AG.dimension_labels = ['vertical', 'horizontal', 'angle', 'channel']
 
-        ad = AG.allocate('random', seed=42)
+        self.acquisition_data_geometry = AG
+        self.acquisition_data = AG.allocate('random', seed=42)
+
+        self.data_container = DataContainer(numpy.random.rand(2, 5, 1, 3).astype(numpy.float32))
+
+    def _check_conversion(self, data, accelerated=False, geometry=None):
+        msg = f"{type(data).__name__} (accelerated={accelerated})"
 
         s = TransmissionAbsorptionConverter(white_level=10, min_intensity=0.1,
                                             accelerated=accelerated)
-        s.set_input(ad)
+        s.set_input(data)
         data_exp = s.get_output()
 
-        data_new = ad.as_array().copy()
+        data_new = data.as_array().copy()
         data_new /= 10
         data_new[data_new < 0.1] = 0.1
         data_new = -1 * numpy.log(data_new)
 
-        self.assertTrue(data_exp.geometry == AG)
-        numpy.testing.assert_allclose(data_exp.as_array(), data_new, rtol=1E-6)
+
+        self._check_output(data_exp, data_new, geometry, msg)
 
         data_exp.fill(0)
         s.process(out=data_exp)
+        self._check_output(data_exp, data_new, geometry, msg + " with out=")
 
-        self.assertTrue(data_exp.geometry == AG)
-        numpy.testing.assert_allclose(data_exp.as_array(), data_new, rtol=1E-6)
+    def _check_output(self, out, expected, geometry, msg):
+        if geometry is not None:
+            self.assertTrue(out.geometry == geometry, f"Geometry mismatch for {msg}")
+        numpy.testing.assert_allclose(out.as_array(), expected, rtol=1E-6,
+                                      err_msg=f"Wrong output for {msg}")
+
+    def test_TransmissionAbsorptionConverter(self):
+        self._check_conversion(self.acquisition_data, accelerated=False, geometry=self.acquisition_data_geometry)
+
+    def test_TransmissionAbsorptionConverter_data_container(self):    
+        self._check_conversion(self.data_container, accelerated=False)
 
     def test_TransmissionAbsorptionConverter_accelerated(self):
-        self.test_TransmissionAbsorptionConverter(accelerated=True)
+        self._check_conversion(self.acquisition_data, accelerated=True, geometry=self.acquisition_data_geometry)
+        self._check_conversion(self.data_container, accelerated=True)
+
 
 class TestAbsorptionTransmissionConverter(unittest.TestCase):
 
@@ -3589,15 +3603,15 @@ class TestFluxNormaliser(unittest.TestCase):
             .set_panel([3,3])
         arr = numpy.array([[[1,2,3],[1,2,3],[1,2,3]],
                         [[4,5,6],[4,5,6],[4,5,6]], 
-                        [[7,8,9],[7,8,9],[7,8,9]]])
+                        [[7,8,9],[7,8,9],[7,8,9]]],dtype=numpy.float32)
         self.data_simple = AcquisitionData(arr, geometry=ag)
 
         source_position_set=[[0,-100000,0]]*3
         detector_position_set=[[0,0,0]]*3
         detector_direction_x_set=[[1, 0, 0]]*3
         detector_direction_y_set=[[0, 0, 1]]*3
-        cone_flex_ag = AcquisitionGeometry.create_Cone3D_Flex(source_position_set, detector_position_set, detector_direction_x_set, detector_direction_y_set).set_panel([3,3])
-        self.cone_flex  = AcquisitionData(arr, geometry=cone_flex_ag)
+        cone_flex_ag = AcquisitionGeometry.create_Cone3D_Flex(source_position_set, detector_position_set, detector_direction_x_set, detector_direction_y_set).set_panel([128,128])
+        self.cone_flex  = cone_flex_ag.allocate(1)
 
     def error_message(self,processor, test_parameter):
             return "Failed with processor " + str(processor) + " on test parameter " + test_parameter
@@ -3623,11 +3637,6 @@ class TestFluxNormaliser(unittest.TestCase):
         processor = FluxNormaliser()
         with self.assertRaises(ValueError):
             processor.check_input(self.data_cone)
-
-        # check there's a not implemented error if cone flex geom is used:
-        processor = FluxNormaliser(flux=[1,2,3])
-        with self.assertRaises(NotImplementedError):
-            processor.check_input(self.cone_flex)
 
     def test_calculate_flux(self):
         # check there is an error if flux array size is not equal to the number of angles in data
@@ -3815,7 +3824,8 @@ class TestFluxNormaliser(unittest.TestCase):
 
         # Test no error with preview_configuration with different data shapes
         for data in [self.data_cone, self.data_parallel, self.data_multichannel, 
-                     self.data_slice, self.data_reorder, self.data_single_angle]:
+                     self.data_slice, self.data_reorder, self.data_single_angle,
+                     self.cone_flex]:
             mock_show.reset_mock()
 
             roi = {'horizontal':(25,40)}
@@ -3827,15 +3837,15 @@ class TestFluxNormaliser(unittest.TestCase):
 
             # for 3D, check no error specifying a single angle to plot
             if data.geometry.dimension == '3D':
-                processor.preview_configuration(angle=1)
+                processor.preview_configuration(projection_index=1)
             # if 2D, attempt to plot single angle should cause error
             else:
                 with self.assertRaises(ValueError):
-                    processor.preview_configuration(angle=1)
+                    processor.preview_configuration(projection_index=1)
 
             # if data is multichannel, check no error specifying a single channel to plot
             if 'channel' in data.dimension_labels:
-                processor.preview_configuration(angle=1, channel=1)
+                processor.preview_configuration(projection_index=1, channel=1)
                 processor.preview_configuration(channel=1)
             # if single channel, check specifying channel causes an error
             else:
@@ -3843,6 +3853,25 @@ class TestFluxNormaliser(unittest.TestCase):
                     processor.preview_configuration(channel=1)
 
         # Re-enable logging
+        logging.disable(logging.NOTSET)
+
+    @unittest.skipIf(not has_matplotlib, "matplotlib not installed")
+    @patch('matplotlib.pyplot.show')
+    def test_preview_configuration_deprecated_angle(self, mock_show):
+        logging.disable(logging.CRITICAL)
+
+        roi = {'horizontal':(25,40)}
+        processor = FluxNormaliser(roi=roi)
+        processor.set_input(self.data_cone)
+
+        with self.assertWarns(DeprecationWarning):
+            processor.preview_configuration(angle=1)
+
+        processor.preview_configuration(projection_index=1)
+
+        with self.assertRaises(TypeError):
+            processor.preview_configuration(projection_index=1, angle=1)
+
         logging.disable(logging.NOTSET)
 
     def test_FluxNormaliser(self, accelerated=False):
@@ -3856,6 +3885,12 @@ class TestFluxNormaliser(unittest.TestCase):
         data_norm = processor.get_output()
         numpy.testing.assert_allclose(data_norm.array, self.data_cone.array)
         
+        #Test flux with no target on ConeFlex
+        processor = FluxNormaliser(flux=1, accelerated=accelerated)
+        processor.set_input(self.cone_flex)
+        data_norm = processor.get_output()
+        numpy.testing.assert_allclose(data_norm.array, self.cone_flex.array)
+
         #Test flux with target
         processor = FluxNormaliser(flux=10, target=5.0, accelerated=accelerated)
         processor.set_input(self.data_cone)

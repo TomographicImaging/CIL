@@ -179,8 +179,8 @@ class TestBinner_cillacc(unittest.TestCase):
         numpy.testing.assert_allclose(binned_by_hand,binned_arr,atol=1e-6)
 
 
+@unittest.skipUnless(has_ipp, "Requires IPP libraries")
 class TestBinner(unittest.TestCase):
-    @unittest.skipUnless(has_ipp, "Requires IPP libraries")
     def test_set_up_processor(self):
         ig = ImageGeometry(20,22,23,0.1,0.2,0.3,0.4,0.5,0.6,channels=24)
         data = ig.allocate('random', seed=42)
@@ -402,7 +402,6 @@ class TestBinner(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             proc.set_input(ag)
 
-    @unittest.skipUnless(has_ipp, "Requires IPP libraries")
     def test_process_image_geometry(self):
 
         ig_in = ImageGeometry(8,16,28,0.1,0.2,0.3,channels=4)
@@ -500,7 +499,6 @@ class TestBinner(unittest.TestCase):
         numpy.testing.assert_allclose(binned_by_hand,binned_arr_numpy,atol=1e-6)
         numpy.testing.assert_allclose(binned_by_hand,binned_arr_acc,atol=1e-6)
 
-    @unittest.skipUnless(has_ipp, "Requires IPP libraries")
     def test_bin_image_data(self):
         """
         Binning results tested with test_binning_cpp_ so this is checking wrappers with axis labels and geometry
@@ -549,7 +547,6 @@ class TestBinner(unittest.TestCase):
 
 
 
-    @unittest.skipUnless(has_ipp, "Requires IPP libraries")
     def test_bin_acquisition_data(self):
         """
         Binning results tested with test_binning_cpp_ so this is checking wrappers with axis labels and geometry

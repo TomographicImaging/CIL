@@ -276,8 +276,10 @@ class ZEISSDataReader:
         data, _ = dxchange.read_txrm(self.file_name,slice_range)
 
         if isinstance(self._geometry,AcquisitionGeometry):
-            # Normalise data by flatfield
-            data = data / self._metadata['reference']
+            # Normalise data by flatfield, in place to avoid a second copy of
+            # float32 data. uint16 data must be converted before dividing.
+            data = data.astype(np.float32, copy=False)
+            data /= self._metadata['reference']
 
             for num in range(self._metadata['number_of_images']):
                 data[num,:,:] = np.roll(data[num,:,:], \

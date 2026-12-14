@@ -179,6 +179,7 @@ class TestBinner_cillacc(unittest.TestCase):
         numpy.testing.assert_allclose(binned_by_hand,binned_arr,atol=1e-6)
 
 
+@unittest.skipUnless(has_ipp, "Requires IPP libraries")
 class TestBinner(unittest.TestCase):
     def test_set_up_processor(self):
         ig = ImageGeometry(20,22,23,0.1,0.2,0.3,0.4,0.5,0.6,channels=24)

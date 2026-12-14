@@ -16,6 +16,7 @@
 # Authors:
 # CIL Developers, listed at: https://github.com/TomographicImaging/CIL/blob/master/NOTICE.txt
 
+import platform
 import unittest
 from cil.framework import AcquisitionGeometry
 import numpy as np
@@ -73,6 +74,7 @@ class TestAstraProjectors(ParametrizedTestCase, unittest.TestCase):
 
         self.norm = 14.85
 
+    @unittest.skipIf(platform.machine() == 'arm64', "astra CPU Projector2D fails on arm64 (VolumeGeometry config check)")
     def test_ProjectionOperator_img_geom_default(self):
         K = ProjectionOperator(image_geometry=None, acquisition_geometry=self.ag, device='cpu')
         assert(K.volume_geometry == self.ag.get_ImageGeometry())
@@ -89,6 +91,7 @@ class TestAstraProjectors(ParametrizedTestCase, unittest.TestCase):
         [param('cpu', False, None, id="cpu_NoError"),
          param('CPU', False, None, id="CPU_NoError"),
          param('InvalidInput', True, ValueError, id="InvalidInput_ValueError")])
+    @unittest.skipIf(platform.machine() == 'arm64', "astra CPU Projector2D fails on arm64 (VolumeGeometry config check)")
     def test_ProjectionOperator_2Ddata(self, device, raise_error: bool, err_type):
         if raise_error:
             with self.assertRaises(err_type):
@@ -143,6 +146,7 @@ class TestAstraProjectors(ParametrizedTestCase, unittest.TestCase):
         n = A.norm()
         self.assertAlmostEqual(n, self.norm, places=2)
 
+    @unittest.skipIf(platform.machine() == 'arm64', "astra CPU Projector2D fails on arm64 (VolumeGeometry config check)")
     def test_AstraProjector2D_cpu(self):
 
         A = AstraProjector2D(self.ig, self.ag, device = 'cpu')

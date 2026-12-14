@@ -88,6 +88,5 @@ docs = [
   "sphinxcontrib-bibtex",
   "nbsphinx",
   "sphinx-gallery",
-  "sphinx-copybutton",
   "notebook",
 ]

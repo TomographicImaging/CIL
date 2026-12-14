@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>cil.processors.Binner &#8212; CIL 26.0.1.dev12+g564ba81ca.d20261209 documentation</title>
+    <title>cil.processors.Binner &#8212; CIL 26.0.1.dev17+g24c6244d1.d20261214 documentation</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=3772572f"></script>
+    <script src="../../../../_static/documentation_options.js?v=5bfdd884"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -49,7 +49,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0dev0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = '/CIL/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '26.0.1.dev12+g564ba81ca.d20261209';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '26.0.1.dev17+g24c6244d1.d20261214';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.0.1.dev12+g564ba81ca.d20261209" />
+  <meta name="docsearch:version" content="26.0.1.dev17+g24c6244d1.d20261214" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -541,8 +541,10 @@
 
 <span class="k">try</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">cil.processors.cilacc_binner</span><span class="w"> </span><span class="kn">import</span> <span class="n">Binner_IPP</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">cil.framework</span><span class="w"> </span><span class="kn">import</span> <span class="n">cilacc</span>
+    <span class="n">cilacc</span><span class="o">.</span><span class="n">Binner_new</span>  <span class="c1"># dlsym probe: symbol absent when cilacc is built without IPP</span>
     <span class="n">has_ipp</span> <span class="o">=</span> <span class="kc">True</span>
-<span class="k">except</span><span class="p">:</span>
+<span class="k">except</span> <span class="p">(</span><span class="ne">ImportError</span><span class="p">,</span> <span class="ne">AttributeError</span><span class="p">):</span>
     <span class="n">has_ipp</span> <span class="o">=</span> <span class="kc">False</span>
 
 <span class="c1"># Note to developers: Binner and Slicer share a lot of common code</span>

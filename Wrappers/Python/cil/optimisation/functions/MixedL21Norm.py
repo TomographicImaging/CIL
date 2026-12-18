@@ -93,7 +93,7 @@ def _proximal_step_numpy(arr, tau):
 class MixedL21Norm(Function):
 
 
-    """ MixedL21Norm function: :math:`F(x) = ||x||_{2,1} = \sum |x|_{2} = \sum \sqrt{ (x^{1})^{2} + (x^{2})^{2} + \dots}`
+    r""" MixedL21Norm function: :math:`F(x) = ||x||_{2,1} = \sum |x|_{2} = \sum \sqrt{ (x^{1})^{2} + (x^{2})^{2} + \dots}`
 
         where x is a BlockDataContainer, i.e., :math:`x=(x^{1}, x^{2}, \dots)`
 
@@ -174,7 +174,7 @@ class MixedL21Norm(Function):
 
 
 class SmoothMixedL21Norm(Function):
-    """ SmoothMixedL21Norm function: :math:`F(x) = ||x||_{2,1} = \sum |x|_{2} = \sum \sqrt{ (x^{1})^{2} + (x^{2})^{2} + \epsilon^2 + \dots}`
+    r""" SmoothMixedL21Norm function: :math:`F(x) = ||x||_{2,1} = \sum |x|_{2} = \sum \sqrt{ (x^{1})^{2} + (x^{2})^{2} + \epsilon^2 + \dots}`
 
         where x is a BlockDataContainer, i.e., :math:`x=(x^{1}, x^{2}, \dots)`
 

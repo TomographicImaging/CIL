@@ -50,7 +50,7 @@ class DiagonalOperator(LinearOperator):
         self.diagonal = diagonal
 
     def direct(self,x,out=None):
-        "Returns :math:`D\circ x` "
+        r"Returns :math:`D\circ x` "
         if out is None:
             return self.diagonal * x
         else:
@@ -58,7 +58,7 @@ class DiagonalOperator(LinearOperator):
         return out
 
     def adjoint(self,x, out=None):
-        "Returns :math:`D^*\circ x` "
+        r"Returns :math:`D^*\circ x` "
         return self.diagonal.conjugate().multiply(x,out=out)
 
     def calculate_norm(self, **kwargs):

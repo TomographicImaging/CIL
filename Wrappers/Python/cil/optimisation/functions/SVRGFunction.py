@@ -155,7 +155,7 @@ class SVRGFunction(ApproximateGradientSumFunction):
         return out
 
     def _update_full_gradient_and_return(self, x, out=None):
-        """
+        r"""
         Takes a "snapshot" at the point :math:`x`, saving both the point :math:`\tilde{x}=x` and its gradient :math:`\sum_{i=0}^{n-1}f_i{\tilde{x}}`. The function returns :math:`\sum_{i=0}^{n-1}f_i{\tilde{x}}` as the gradient calculation. If :code:`store_gradients==True`, the gradient of all the :math:`f_i`s is computed and stored at the "snapshot"..
 
         Parameters

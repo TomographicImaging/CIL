@@ -8,6 +8,7 @@
     - `TransmissionAbsorptionConverter` supports `DataContainers` (#2372)
   - Documentation:
     -  Corrected the `LADMM` docstring and user guide: the objective is `f(x) + g(Kx)` (not `f(Kx) + g(x)`), with fixed iteration formulas and a note on its equivalence to `PDHG` (#2367)
+    - Docstrings and regular expressions with backslashes are raw strings, so Python no longer warns `invalid escape sequence` on import (#2392)
   - Bug fixes:
     - `LSQR` now documents and warns that a non-zero scalar `alpha` regularises towards `initial`, minimising `||Ax-b||^2 + alpha^2||x-initial||^2` rather than `||Ax-b||^2 + alpha^2||x||^2` (#2357)
     - Fix `Parallel2D` `system_description` raising exception for near-zero vectors (#2316)

@@ -164,7 +164,7 @@ class EarlyStoppingObjectiveValue(Callback):
 
 class CGLSEarlyStopping(Callback):
     r'''Callback to work with CGLS. It causes the algorithm to terminate if  :math:`||A^T(Ax-b)||_2 < \epsilon||A^T(Ax_0-b)||_2` where `epsilon` is set to default as '1e-6', :math:`x` is the current iterate and :math:`x_0` is the initial value.
-    It will also terminate if the algorithm begins to diverge i.e. if :math:`||x||_2> \omega`, where :math:`omega` is set to default as 1e6.
+    It will also terminate if the algorithm begins to diverge i.e. if :math:`||x||_2> \omega`, where :math:`\omega` is set to default as 1e6.
 
     Parameters
     ----------

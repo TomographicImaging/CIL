@@ -147,7 +147,7 @@ class LeastSquares(Function):
         '''defines the right multiplication with a number'''
 
         if not isinstance (other, Number):
-            raise NotImplemented
+            return NotImplemented
         constant = self.c * other
 
         return LeastSquares(A=self.A, b=self.b, c=constant, weight=self.weight)

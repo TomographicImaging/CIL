@@ -187,7 +187,7 @@ def _abs_and_project(func):
             while np.any(fvals_np < 0):
                 tmp = fvals_np  - 0.5*y.as_array() + 0.5*r.as_array()
                 tmp[tmp < 0] = 0.
-                y += DataContainter(tmp, y.geometry) - fvals
+                y += DataContainer(tmp, y.geometry) - fvals
                 fvals = func(y, *args, **kwargs)
                 cts += 1
                 if cts > 10:

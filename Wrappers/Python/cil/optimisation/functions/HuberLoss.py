@@ -270,7 +270,7 @@ class HuberLoss(Function):
 
     def __rmul__(self, other):
         if not isinstance(other, Number):
-            raise NotImplemented
+            return NotImplemented
 
         return HuberLoss(
             A=self.A,

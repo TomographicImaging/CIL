@@ -2082,7 +2082,7 @@ class TestSubset(unittest.TestCase):
         sys.stdout = capturedOutput
 
         print(AD.geometry)
-        angles = re.findall('Angles [\d]+-[\d]+ in degrees:\s+\[.*\]+', capturedOutput.getvalue(), re.MULTILINE)
+        angles = re.findall(r'Angles [\d]+-[\d]+ in degrees:\s+\[.*\]+', capturedOutput.getvalue(), re.MULTILINE)
         self.assertEqual(angles[0], 'Angles 0-9 in degrees: [0., 1., 2., 3., 4., 5., 6., 7., 8., 9.]')
         self.assertEqual(angles[1], 'Angles 80-89 in degrees: [80., 81., 82., 83., 84., 85., 86., 87., 88., 89.]')
 
@@ -2093,7 +2093,7 @@ class TestSubset(unittest.TestCase):
             .set_labels(['horizontal', 'angle'])
         AD = AcquisitionData(np.zeros([10,31]), geometry=AG, deep_copy=False)
         print(AD.geometry)
-        angles = re.findall('Angles [\d]+-[\d]+ in degrees:\s+\[.*\]+', capturedOutput.getvalue(), re.MULTILINE)
+        angles = re.findall(r'Angles [\d]+-[\d]+ in degrees:\s+\[.*\]+', capturedOutput.getvalue(), re.MULTILINE)
         self.assertEqual(angles[2], 'Angles 0-9 in degrees: [0., 1., 2., 3., 4., 5., 6., 7., 8., 9.]')
         self.assertEqual(angles[3], 'Angles 21-30 in degrees: [21., 22., 23., 24., 25., 26., 27., 28., 29., 30.]')
 
@@ -2104,7 +2104,7 @@ class TestSubset(unittest.TestCase):
             .set_labels(['horizontal', 'angle'])
         AD = AcquisitionData(np.zeros([10,30]), geometry=AG, deep_copy=False)
         print(AD.geometry)
-        angles = re.findall('Number of positions: 30\n\tAngles [\d]+-[\d]+ in degrees:\s+\[.*\n.*\]+', capturedOutput.getvalue(), re.MULTILINE)
+        angles = re.findall(r'Number of positions: 30\n\tAngles [\d]+-[\d]+ in degrees:\s+\[.*\n.*\]+', capturedOutput.getvalue(), re.MULTILINE)
         self.assertEqual(angles[0],\
                 'Number of positions: 30\n\tAngles 0-29 in degrees: [ 0.,  1.,  2.,  3.,  4.,  5.,  6.,  7.,  8.,  9., 10., 11., 12., 13., 14.,\n 15., 16., 17., 18., 19., 20., 21., 22., 23., 24., 25., 26., 27., 28., 29.]')
 

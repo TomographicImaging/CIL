@@ -23,10 +23,14 @@ import warnings
 
 class OperatorCompositionFunction(Function):
 
-    """ Composition of a function with an operator as : :math:`(F \circ A)(x) = F(Ax)`
-
-            :parameter function: :code:`Function` F
-            :parameter operator: :code:`Operator` A
+    r""" Composition of a function with an operator as : :math:`(F \circ A)(x) = F(Ax)`
+        
+        Parameters
+        ----------
+        function : :code:`Function` 
+            The function, :math:`F`
+        operator : :code:`Operator` 
+            The operator, :math:`A`
 
 
         For general operator, we have no explicit formulas for convex_conjugate,

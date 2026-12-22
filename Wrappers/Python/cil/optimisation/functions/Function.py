@@ -259,7 +259,7 @@ class SumFunction(Function):
 
     @property
     def L(self):
-        """Returns the Lipschitz constant for the SumFunction
+        r"""Returns the Lipschitz constant for the SumFunction
 
         .. math:: L = \sum_{i} L_{i}
 
@@ -285,7 +285,7 @@ class SumFunction(Function):
 
     @property
     def Lmax(self):
-        """Returns the maximum Lipschitz constant for the SumFunction
+        r"""Returns the maximum Lipschitz constant for the SumFunction
 
         .. math:: L = \max_{i}\{L_{i}\}
 

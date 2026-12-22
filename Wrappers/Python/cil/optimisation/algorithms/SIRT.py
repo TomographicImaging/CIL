@@ -137,7 +137,7 @@ class SIRT(Algorithm):
 
     @property
     def relaxation_parameter(self):
-        """Get the relaxation parameter :math:`\omega`"""
+        r"""Get the relaxation parameter :math:`\omega`"""
         return self._relaxation_parameter
 
     @property
@@ -146,7 +146,7 @@ class SIRT(Algorithm):
         return self._Dscaled / self._relaxation_parameter
 
     def set_relaxation_parameter(self, value=1.0):
-        """Set the relaxation parameter :math:`\omega`
+        r"""Set the relaxation parameter :math:`\omega`
 
         Parameters
         ----------

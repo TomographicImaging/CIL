@@ -280,7 +280,7 @@ class FGP_TV(TV_Base):
 
         this changes the regularisation parameter in the plugin'''
         if not isinstance (scalar, Number):
-            raise NotImplemented
+            return NotImplemented
         else:
             self.alpha *= scalar
             return self
@@ -362,7 +362,7 @@ class TGV(RegulariserFunction):
 
         this changes the regularisation parameter in the plugin'''
         if not isinstance (scalar, Number):
-            raise NotImplemented
+            return NotImplemented
         else:
             self.alpha *= scalar
             return self
@@ -450,7 +450,7 @@ class FGP_dTV(RegulariserFunction):
 
         this changes the regularisation parameter in the plugin'''
         if not isinstance (scalar, Number):
-            raise NotImplemented
+            return NotImplemented
         else:
             self.alpha *= scalar
             return self
@@ -500,7 +500,7 @@ class TNV(RegulariserFunction):
 
         this changes the regularisation parameter in the plugin'''
         if not isinstance (scalar, Number):
-            raise NotImplemented
+            return NotImplemented
         else:
             self.alpha *= scalar
             return self

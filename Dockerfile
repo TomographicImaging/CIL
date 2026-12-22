@@ -15,6 +15,7 @@ ARG CIL_EXTRA_PACKAGES="ccpi::tigre=3.1.3 astra-toolbox::astra-toolbox=2.4"
 COPY --chown="${NB_USER}" scripts/cil_development.yml environment.yml
 RUN sed -ri '/tigre|astra-toolbox| python /d' environment.yml \
   && for pkg in 'jupyter-server-proxy>4.1.0' $CIL_EXTRA_PACKAGES; do echo "  - $pkg" >> environment.yml; done \
+  && mamba update -n base -y mamba \
   && mamba env update -n base -f environment.yml \
   && mamba clean -a -y -f \
   && rm environment.yml \

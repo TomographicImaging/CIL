@@ -17,6 +17,7 @@
 # CIL Developers, listed at: https://github.com/TomographicImaging/CIL/blob/master/NOTICE.txt
 
 import unittest
+import warnings
 from unittest.mock import Mock
 from utils import initialise_tests
 from cil.framework import ImageGeometry, BlockGeometry, VectorGeometry, DataContainer
@@ -314,6 +315,17 @@ class TestOperator(CCPiTestClass):
             numpy.testing.assert_almost_equal(res1.as_array(), res2.as_array())
             numpy.testing.assert_almost_equal(res1b.as_array(), res2b.as_array())
 
+
+    def test_PowerMethod_default_start_is_reproducible(self):
+        ig = ImageGeometry(5, 4)
+        operator = DiagonalOperator(ig.allocate('random', seed=10))
+
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', DeprecationWarning)
+            first = operator.PowerMethod(operator, max_iteration=1, method='composed_with_adjoint')
+            second = operator.PowerMethod(operator, max_iteration=1, method='composed_with_adjoint')
+
+        self.assertEqual(first, second)
 
     def test_PowerMethod(self):
         numpy.random.seed(2)

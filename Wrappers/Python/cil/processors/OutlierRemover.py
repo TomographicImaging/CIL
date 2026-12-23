@@ -84,7 +84,11 @@ class OutlierRemover(DataProcessor):
         data = self.get_input()
         array = data.as_array()
 
-        spatial = ('horizontal', 'vertical', 'horizontal_x', 'horizontal_y')
+        # in an ImageData 'vertical' indexes the slices, so it is not part of the plane
+        if isinstance(data, ImageData):
+            spatial = ('horizontal_x', 'horizontal_y')
+        else:
+            spatial = ('horizontal', 'vertical')
         size = [2 * self.radius + 1 if label in spatial else 1 for label in data.dimension_labels]
         median = median_filter(array, size=size, mode='reflect')
 

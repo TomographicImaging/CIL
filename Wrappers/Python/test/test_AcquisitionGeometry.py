@@ -608,7 +608,7 @@ class Test_AcquisitionGeometry(unittest.TestCase):
         self.assertDictEqual(gold_2D, out, "Failed Parallel2D")
 
         ag = AcquisitionGeometry.create_Parallel3D().set_panel([10,10],[0.5,0.5])
-        ag.set_centre_of_rotation_by_slice(-4.5, -5, 5.5, 5)
+        ag.set_centre_of_rotation_by_slice(-4, 0, 5, 9)
         out = ag.get_centre_of_rotation()
         self.assertDictEqual(gold_3D, out, "Failed Parallel3D")
 
@@ -618,9 +618,28 @@ class Test_AcquisitionGeometry(unittest.TestCase):
         self.assertDictEqual(gold_2D, out, "Failed Cone2D")
 
         ag = AcquisitionGeometry.create_Cone3D([0,-50,0], [0,50,0]).set_panel([10,10],[0.5,0.5])
-        ag.set_centre_of_rotation_by_slice(-4.5, -5, 5.5, 5)
+        ag.set_centre_of_rotation_by_slice(-4, 0, 5, 9)
         out = ag.get_centre_of_rotation()
         self.assertDictEqual(gold_3D, out, "Failed Cone3D")
+
+
+    def test_set_centre_of_rotation_by_slice_uses_indices(self):
+        # 11 slices: index 5 is the centre of the detector
+        for origin, angle in [('bottom-left', math.pi/4), ('top-left', -math.pi/4)]:
+            ag = AcquisitionGeometry.create_Parallel3D().set_panel([10,11], origin=origin)
+
+            ag.set_centre_of_rotation_by_slice(-3, 2, 3, 8)
+            out = ag.get_centre_of_rotation()
+            self.assertAlmostEqual(out['offset'][0], 0.0)
+            self.assertAlmostEqual(out['angle'][0], angle)
+
+            # the order of the two slices does not matter
+            ag.set_centre_of_rotation_by_slice(3, 8, -3, 2)
+            self.assertAlmostEqual(ag.get_centre_of_rotation()['angle'][0], angle)
+
+        for index1, index2 in [(-5, 5), (0, 11)]:
+            with self.assertRaises(ValueError):
+                ag.set_centre_of_rotation_by_slice(1, index1, 2, index2)
 
 
     def test_equal(self):

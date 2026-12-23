@@ -221,7 +221,7 @@ class LinearOperator(Operator):
         raise NotImplementedError
 
     @staticmethod
-    def PowerMethod(operator, max_iteration=10, initial=None, tolerance=1e-5,  return_all=False, method='auto', seed=None):
+    def PowerMethod(operator, max_iteration=10, initial=None, tolerance=1e-5,  return_all=False, method='auto', seed=1):
         r"""Power method or Power iteration algorithm 
 
         The Power method computes the largest (dominant) eigenvalue of a matrix in magnitude, e.g.,
@@ -241,8 +241,9 @@ class LinearOperator(Operator):
             Toggles the verbosity of the return
         method: `string` one of `"auto"`, `"composed_with_adjoint"` and `"direct_only"`, default = `"auto"`
             The default `auto` lets the code choose the method, this can be specified with `"direct_only"` or `"composed_with_adjoint"`
-        seed: `int` or default = None, optional
-            If initial is not provided, this random is seed used by the random number generator to create the `initial` starting point
+        seed: int, default = 1, optional
+            If `initial` is not provided, the seed used by the random number generator to create the starting point.
+            With the default the result is reproducible; `None` gives a different starting point on every call.
 
         Returns
         -------
@@ -308,7 +309,7 @@ class LinearOperator(Operator):
                     apply_adjoint = False
 
         if initial is None:
-            x0 = operator.domain_geometry().allocate('random_deprecated', seed=seed)
+            x0 = operator.domain_geometry().allocate('random', seed=seed)
         else:
             x0 = initial.copy()
 

@@ -4,6 +4,7 @@
     - `AcquisitionGeometry.get_angles` returns the angles in the requested unit, optionally including the initial angle (#2368)
     - `AcquisitionGeometry.set_initial_angle` updates the initial angle without re-setting the angle data (#2368)
   - Enhancements:
+    - `LinearOperator.PowerMethod` creates its starting point with `random` instead of the deprecated `random_deprecated`, and `seed` now defaults to 1 so that `norm()` is reproducible (#2210)
     - `GenericFilteredBackProjection`'s `plot_filter` returns a `matplotlib.figure.Figure` instead of a `matplotlib.pyplot` (#2360)
     - `TransmissionAbsorptionConverter` supports `DataContainers` (#2372)
   - Documentation:

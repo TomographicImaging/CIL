@@ -93,7 +93,7 @@ class ConstantMomentum(ScalarMomentumCoefficient):
 
 
 class NesterovMomentum(ScalarMomentumCoefficient):
-    '''MomentumCoefficient object that returns the Nesterov momentum coefficient.
+    r'''MomentumCoefficient object that returns the Nesterov momentum coefficient.
 
     Starting with :math:`t=1`, the Nesterov algorithm updates with each iteration:
 

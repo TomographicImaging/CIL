@@ -129,6 +129,7 @@ class Test_Reconstructor(unittest.TestCase):
             reconstructor = Reconstructor(self.ad3D, backend='unsupported_backend')
 
 
+@unittest.skipUnless(has_ipp, "Requires IPP libraries")
 class Test_GenericFilteredBackProjection(unittest.TestCase):
 
     def setUp(self):

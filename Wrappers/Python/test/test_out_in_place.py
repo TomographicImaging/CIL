@@ -44,7 +44,7 @@ from cil.processors import AbsorptionTransmissionConverter, Binner, CentreOfRota
 RingRemover, Slicer, TransmissionAbsorptionConverter, PaganinProcessor, FluxNormaliser
 
 import numpy
-from utils import has_tigre, has_nvidia
+from utils import has_tigre, has_nvidia, has_ipp
 
 
 from cil.framework import  BlockGeometry
@@ -541,14 +541,17 @@ class TestProcessorOutandInPlace(CCPiTestClass):
                 else:
                     data.fill(np.repeat(data_array[:,None, :], repeats=2, axis=1))
                 # Add new Processors here
+                binner_processors = [
+                    Binner(roi={'horizontal':(None,None,None),'angle':(None,None,None)}),
+                    Binner(roi={'horizontal':(1,None,2),'angle':(None,4,2)}),
+                ] if has_ipp else []
                 processor_list = [
                     TransmissionAbsorptionConverter(min_intensity=0.01),
                     AbsorptionTransmissionConverter(),
                     RingRemover(info=False),
                     Slicer(roi={'horizontal':(None,None,None),'angle':(None,None,None)}),
                     Slicer(roi={'horizontal':(1,3,2),'angle':(None,4,2)}),
-                    Binner(roi={'horizontal':(None,None,None),'angle':(None,None,None)}),
-                    Binner(roi={'horizontal':(1,None,2),'angle':(None,4,2)}),
+                    *binner_processors,
                     Padder(pad_width=0),
                     Padder(pad_width=1),
                     Normaliser(flat_field=data.get_slice(angle=0).as_array()*1, dark_field=data.get_slice(angle=0).as_array()*1e-5),

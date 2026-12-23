@@ -2217,13 +2217,15 @@ class AcquisitionGeometry(metaclass=BackwardCompat):
             The offset from the centre of the detector to the projected rotation position at slice_index_1
 
         slice_index1: int, optional
-            The slice number of offset1
+            The index of the slice of offset1 along the vertical dimension of the data,
+            from 0 to `pixel_num_v - 1`
 
         offset2: float, optional
             The offset from the centre of the detector to the projected rotation position at slice_index_2
 
         slice_index2: int, optional
-            The slice number of offset2
+            The index of the slice of offset2 along the vertical dimension of the data,
+            from 0 to `pixel_num_v - 1`
         """
 
 
@@ -2233,7 +2235,7 @@ class AcquisitionGeometry(metaclass=BackwardCompat):
         if AcquisitionType.DIM2 & self.dimension:
             if offset2 is not None:
                 warnings.warn("2D so offset2 is ignored", UserWarning, stacklevel=2)
-            self.set_centre_of_rotation(offset1)
+            offset2 = None
 
         if offset2 is None or offset1 == offset2:
             offset_x_y0 = offset1
@@ -2242,8 +2244,19 @@ class AcquisitionGeometry(metaclass=BackwardCompat):
             if slice_index1 is None or slice_index2 is None or slice_index1 == slice_index2:
                 raise ValueError("Cannot calculate angle. Please specify `slice_index1` and `slice_index2` to define a rotated axis")
 
-            offset_x_y0 = offset1 -slice_index1 * (offset2 - offset1)/(slice_index2-slice_index1)
-            angle = math.atan2(offset2 - offset1, slice_index2 - slice_index1)
+            num_slices = self.config.panel.num_pixels[1]
+            for index in (slice_index1, slice_index2):
+                if not 0 <= index <= num_slices - 1:
+                    raise ValueError("Slice indices must be between 0 and {}. Got {}".format(num_slices - 1, index))
+
+            # convert the indices to positions, in pixels, from the centre of the detector
+            direction = -1 if self.config.panel.origin.startswith('top') else 1
+            position1 = direction * (slice_index1 - (num_slices - 1) / 2)
+            position2 = direction * (slice_index2 - (num_slices - 1) / 2)
+
+            slope = (offset2 - offset1) / (position2 - position1)
+            offset_x_y0 = offset1 - position1 * slope
+            angle = math.atan(slope)
 
         self.set_centre_of_rotation(offset_x_y0, 'pixels', angle, 'radian')
 

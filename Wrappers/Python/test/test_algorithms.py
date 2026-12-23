@@ -1620,15 +1620,60 @@ class TestCallbacks(unittest.TestCase):
         ig = ImageGeometry(10, 2)
         np.random.seed(2)
         alg = MagicMock()
-        alg.loss = [5]
+        alg.iteration = 2
+        alg.iterations = [1]
+        alg.objective = [5]
         callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
-        alg.loss = []
+        alg.iterations = []
+        alg.objective = []
         callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
-        alg.loss = [5, 10]
+        alg.iterations = [1, 2]
+        alg.objective = [5, 10]
         callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
-        alg.loss = [5, 5.001]
+        alg.objective = [5, 5.001]
         with self.assertRaises(StopIteration):
             callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
+
+        # Test it does not stop before min_iterations
+        callbacks.EarlyStoppingObjectiveValue(0.1, min_iterations=3)(alg)
+        with self.assertRaises(StopIteration):
+            callbacks.EarlyStoppingObjectiveValue(0.1, min_iterations=2)(alg)
+
+        # Test the initial value (iteration -1) is ignored
+        alg.iterations = [-1, 1]
+        alg.objective = [5, 5]
+        callbacks.EarlyStoppingObjectiveValue(0.1)(alg)
+
+    def test_EarlyStoppingObjectiveValue_PDHG(self):
+        # PDHG stores [primal, dual, gap] in loss, the callback uses the primal
+        ig = ImageGeometry(3, 2)
+        alg = PDHG(f=L2NormSquared(b=ig.allocate(1.)), g=ZeroFunction(),
+                   operator=IdentityOperator(ig), update_objective_interval=1)
+        alg.run(100, callbacks=[callbacks.EarlyStoppingObjectiveValue(0.1)])
+        self.assertLess(alg.iteration, 100)
+        self.assertLess(abs(alg.objective[-1] - alg.objective[-2]), 0.1)
+
+    def test_EarlyStoppingObjectiveValue_SPDHG(self):
+        # SPDHG's first update does not change x, so the initial value is ignored
+        ig = ImageGeometry(3, 2)
+        f = BlockFunction(L2NormSquared(b=ig.allocate(1.)),
+                          L2NormSquared(b=ig.allocate(1.)))
+        operator = BlockOperator(IdentityOperator(ig), IdentityOperator(ig))
+        alg = SPDHG(f=f, g=ZeroFunction(), operator=operator,
+                    sampler=Sampler.sequential(2), update_objective_interval=1)
+        alg.run(100, callbacks=[callbacks.EarlyStoppingObjectiveValue(0.1)])
+        self.assertGreater(alg.iteration, 1)
+        self.assertLess(alg.iteration, 100)
+        self.assertLess(abs(alg.objective[-1] - alg.objective[-2]), 0.1)
+
+    def test_EarlyStoppingObjectiveValue_min_iterations(self):
+        ig = ImageGeometry(3, 2)
+        alg = PDHG(f=L2NormSquared(b=ig.allocate(1.)), g=ZeroFunction(),
+                   operator=IdentityOperator(ig), update_objective_interval=1)
+        alg.run(100, callbacks=[callbacks.EarlyStoppingObjectiveValue(
+            0.1, min_iterations=50)])
+        self.assertGreaterEqual(alg.iteration, 50)
+        self.assertLess(alg.iteration, 100)
 
 
 class TestADMM(unittest.TestCase):

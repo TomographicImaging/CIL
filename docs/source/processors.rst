@@ -148,6 +148,15 @@ Ring Remover
    :inherited-members: set_input, get_output
 
 
+Outlier Remover
+---------------
+
+.. autoclass:: cil.processors.OutlierRemover
+   :exclude-members: check_input, get_input
+   :members:
+   :inherited-members: set_input, get_output
+
+
 Paganin Processor
 -----------------
 

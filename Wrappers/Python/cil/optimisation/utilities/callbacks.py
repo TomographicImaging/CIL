@@ -147,21 +147,29 @@ class EarlyStoppingObjectiveValue(Callback):
     Parameters
     ----------
     threshold: float, default 1e-6
+    min_iterations: int, default 0
+        The callback does not stop the algorithm before this number of iterations. Useful for SPDHG and other stochastic algorithms, where the objective may barely change in some early iterations.
 
     Note
     -----
     This callback only compares the last two calculated objective values. If `update_objective_interval` is greater than 1, the objective value is not calculated at each iteration (which is the default behaviour), only every `update_objective_interval` iterations.
 
+    The objective value of the initial point (iteration -1) is ignored.
+
     For primal-dual algorithms such as PDHG and SPDHG, the primal objective is compared.
 
     '''
-    def __init__(self, threshold=1e-6):
+    def __init__(self, threshold=1e-6, min_iterations=0):
         self.threshold=threshold
+        self.min_iterations=min_iterations
 
 
     def __call__(self, algorithm):
+        if algorithm.iteration < self.min_iterations:
+            return
         # `objective` is the primal value for algorithms whose `loss` is [primal, dual, gap]
-        if len(algorithm.objective)>=2:
+        # The initial value (iteration -1) is skipped: SPDHG's first update does not change x
+        if len(algorithm.objective)>=2 and algorithm.iterations[-2]>=0:
             if np.abs(algorithm.objective[-1]-algorithm.objective[-2])<self.threshold:
                 raise StopIteration
 

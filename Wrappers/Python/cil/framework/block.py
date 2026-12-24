@@ -437,6 +437,9 @@ class BlockDataContainer(object):
         else:
             # try to do algebra with one DataContainer. Will raise error if not compatible
             kw = kwargs.copy()
+            if out is not None and any(el is other for el in out.containers):
+                # `other` would be overwritten before it is used on the remaining containers
+                other = other.copy()
             if operation != BlockDataContainer.SAPYB:
                 # remove keyworded argument related to SAPYB
                 for k in ['a','b','y', 'num_threads', 'dtype']:
@@ -663,66 +666,22 @@ class BlockDataContainer(object):
 
     def __iadd__(self, other):
         '''Inline addition'''
-        if isinstance (other, BlockDataContainer):
-            for el,ot in zip(self.containers, other.containers):
-                el += ot
-        elif isinstance(other, Number):
-            for el in self.containers:
-                el += other
-        elif isinstance(other, list) or isinstance(other, numpy.ndarray):
-            if not self.is_compatible(other):
-                raise ValueError('Incompatible for __iadd__')
-            for el,ot in zip(self.containers, other):
-                el += ot
-        return self
+        return self.add(other, out=self)
     # __iadd__
 
     def __isub__(self, other):
         '''Inline subtraction'''
-        if isinstance (other, BlockDataContainer):
-            for el,ot in zip(self.containers, other.containers):
-                el -= ot
-        elif isinstance(other, Number):
-            for el in self.containers:
-                el -= other
-        elif isinstance(other, list) or isinstance(other, numpy.ndarray):
-            if not self.is_compatible(other):
-                raise ValueError('Incompatible for __isub__')
-            for el,ot in zip(self.containers, other):
-                el -= ot
-        return self
+        return self.subtract(other, out=self)
     # __isub__
 
     def __imul__(self, other):
         '''Inline multiplication'''
-        if isinstance (other, BlockDataContainer):
-            for el,ot in zip(self.containers, other.containers):
-                el *= ot
-        elif isinstance(other, Number):
-            for el in self.containers:
-                el *= other
-        elif isinstance(other, list) or isinstance(other, numpy.ndarray):
-            if not self.is_compatible(other):
-                raise ValueError('Incompatible for __imul__')
-            for el,ot in zip(self.containers, other):
-                el *= ot
-        return self
+        return self.multiply(other, out=self)
     # __imul__
 
     def __idiv__(self, other):
         '''Inline division'''
-        if isinstance (other, BlockDataContainer):
-            for el,ot in zip(self.containers, other.containers):
-                el /= ot
-        elif isinstance(other, Number):
-            for el in self.containers:
-                el /= other
-        elif isinstance(other, list) or isinstance(other, numpy.ndarray):
-            if not self.is_compatible(other):
-                raise ValueError('Incompatible for __idiv__')
-            for el,ot in zip(self.containers, other):
-                el /= ot
-        return self
+        return self.divide(other, out=self)
     # __rdiv__
     def __itruediv__(self, other):
         '''Inline truedivision'''

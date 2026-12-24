@@ -22,6 +22,7 @@ import numpy as np
 from cil.framework import ImageGeometry, AcquisitionGeometry, VectorGeometry, ImageData, Partitioner, AcquisitionData, DataContainer
 from cil.framework import BlockDataContainer, BlockGeometry
 import functools
+import operator
 
 from cil.optimisation.operators import GradientOperator, IdentityOperator, BlockOperator
 from testclass import CCPiTestClass as BDCUnittest
@@ -47,6 +48,43 @@ class TestBlockDataContainer(BDCUnittest):
         transpose_shape = (cp0.shape[1], cp0.shape[0])
         self.assertTrue(cp0.T.shape == transpose_shape)
 
+
+    def test_inplace_operators_match_binary_operators(self):
+        ig = ImageGeometry(2, 3, 4)
+        block = BlockDataContainer(ig.allocate(2.), ig.allocate(5.))
+        nested = BlockDataContainer(block, ig.allocate(7.))
+        operators = [(operator.add, operator.iadd), (operator.sub, operator.isub),
+                     (operator.mul, operator.imul), (operator.truediv, operator.itruediv)]
+        cases = [('number', block, 4.), ('list', block, [4., 8.]), ('tuple', block, (4., 8.)),
+                 ('array', block, np.array([4., 8.])), ('BlockDataContainer', block, block + 1),
+                 ('DataContainer', block, ig.allocate(4.)), ('nested', nested, ig.allocate(4.))]
+
+        for binary, inplace in operators:
+            for name, data, other in cases:
+                with self.subTest(operator=inplace.__name__, other=name):
+                    expected = binary(data, other)
+                    result = data.clone()
+                    self.assertIs(inplace(result, other), result)
+                    self.assertBlockDataContainerEqual(result, expected)
+
+            with self.subTest(operator=inplace.__name__, other='own container'):
+                expected = binary(block, block.get_item(0))
+                result = block.clone()
+                inplace(result, result.get_item(0))
+                self.assertBlockDataContainerEqual(result, expected)
+
+    def test_inplace_operators_incompatible(self):
+        ig = ImageGeometry(2, 3, 4)
+        others = [ImageGeometry(3, 3, 4).allocate(1.), [1., 2., 3.], (1., 2., 3.),
+                  BlockDataContainer(ig.allocate(1.))]
+        for inplace in (operator.iadd, operator.isub, operator.imul, operator.itruediv):
+            for other in others:
+                with self.subTest(operator=inplace.__name__, other=type(other).__name__):
+                    block = BlockDataContainer(ig.allocate(2.), ig.allocate(5.))
+                    with self.assertRaises(ValueError):
+                        inplace(block, other)
+                    np.testing.assert_array_equal(block.get_item(0).as_array(), 2.)
+                    np.testing.assert_array_equal(block.get_item(1).as_array(), 5.)
 
     def skiptest_BlockDataContainerShapeArithmetic(self):
         ig0 = ImageGeometry(2,3,4)

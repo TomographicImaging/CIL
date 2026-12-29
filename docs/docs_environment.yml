@@ -24,7 +24,6 @@ dependencies:
   - sphinx-autobuild
   - sphinx-click
   - sphinx-copybutton
-  - sphinx-panels
   - sphinxcontrib-bibtex
   - nbsphinx
   - sphinx-gallery

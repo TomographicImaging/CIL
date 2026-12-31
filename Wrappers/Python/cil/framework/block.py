@@ -63,10 +63,26 @@ class BlockGeometry(metaclass=BackwardCompat):
 
     def allocate(self, value=0, **kwargs):
 
-        '''Allocates a BlockDataContainer according to geometries contained in the BlockGeometry'''
+        '''Allocates a BlockDataContainer according to geometries contained in the BlockGeometry
+
+        Parameters
+        ----------
+        value : number, numpy array or string, default=0
+            The value to allocate, passed to the `allocate` method of each geometry.
+        **kwargs :
+            Passed to the `allocate` method of each geometry, except for `seed`.
+            If `seed` is given, each geometry gets its own seed derived from it, so random
+            values are reproducible but differ between blocks.
+        '''
 
         symmetry = kwargs.get('symmetry',False)
-        containers = [geom.allocate(value, **kwargs) for geom in self.geometries]
+        seed = kwargs.pop('seed', None)
+        if seed is None:
+            containers = [geom.allocate(value, **kwargs) for geom in self.geometries]
+        else:
+            # passing the same seed to every geometry would give identical random blocks
+            seeds = numpy.random.SeedSequence(seed).generate_state(len(self.geometries))
+            containers = [geom.allocate(value, seed=int(s), **kwargs) for geom, s in zip(self.geometries, seeds)]
 
         if symmetry == True:
 

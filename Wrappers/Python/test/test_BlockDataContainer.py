@@ -1019,3 +1019,36 @@ class TestBlockDataContainerGeometry(BDCUnittest):
         cp0 = BlockDataContainer(data0,ds)
 
         assert cp0.geometry is None
+
+
+class TestBlockGeometryAllocate(BDCUnittest):
+
+    random_methods = ('random', 'random_int', 'random_deprecated', 'random_int_deprecated')
+
+    def setUp(self):
+        self.ig = ImageGeometry(4, 5)
+
+    def test_seeded_random_blocks_are_reproducible_and_different(self):
+        bg = BlockGeometry(self.ig, self.ig, self.ig)
+        for method in self.random_methods:
+            with self.subTest(method=method):
+                x = bg.allocate(method, seed=3)
+                y = bg.allocate(method, seed=3)
+                z = bg.allocate(method, seed=4)
+                for i in range(3):
+                    self.assertNumpyArrayEqual(x[i].array, y[i].array)
+                    self.assertFalse(numpy.array_equal(x[i].array, z[i].array))
+                    self.assertFalse(numpy.array_equal(x[i].array, x[(i + 1) % 3].array))
+
+    def test_seeded_random_nested_blocks_are_different(self):
+        inner = BlockGeometry(self.ig, self.ig)
+        x = BlockGeometry(inner, inner).allocate('random', seed=3)
+        blocks = [x[i][j].array for i in range(2) for j in range(2)]
+        for i in range(4):
+            for j in range(i):
+                self.assertFalse(numpy.array_equal(blocks[i], blocks[j]))
+
+    def test_seeded_random_symmetry(self):
+        x = BlockGeometry(*[self.ig] * 4).allocate('random', seed=3, symmetry=True)
+        self.assertNumpyArrayEqual(x[1].array, x[2].array)
+        self.assertFalse(numpy.array_equal(x[0].array, x[3].array))

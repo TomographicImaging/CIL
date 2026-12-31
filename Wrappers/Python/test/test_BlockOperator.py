@@ -179,7 +179,7 @@ class TestBlockOperator(CCPiTestClass):
         data=bg.allocate('random', seed=2)
         ans = K.direct(data)
         #self.assertNumpyArrayEqual( ans.shape, ig.allocate(0).as_array())
-        self.assertNumpyArrayEqual( ans.as_array(), ig.allocate(0).as_array())
+        self.assertNumpyArrayEqual( ans.as_array(), data.get_item(0).as_array() - data.get_item(1).as_array())
         self.assertFalse(isinstance(ans, BlockDataContainer))
 
         self.assertEqual(K.range_geometry(), ig)

@@ -578,7 +578,7 @@ class TestGradients(CCPiTestClass):
         E1 = SymmetrisedGradientOperator(Grad.range_geometry())
         numpy.random.seed(1)
         u1 = E1.domain_geometry().allocate('random', seed=5)
-        w1 = E1.range_geometry().allocate('random', seed=6)
+        w1 = E1.range_geometry().allocate('random', seed=6, symmetry=True)
 
         lhs = E1.direct(u1).dot(w1)
         rhs = u1.dot(E1.adjoint(w1))
@@ -595,7 +595,7 @@ class TestGradients(CCPiTestClass):
         E2 = SymmetrisedGradientOperator(Grad2.range_geometry())
         numpy.random.seed(1)
         u2 = E2.domain_geometry().allocate('random', seed=5)
-        w2 = E2.range_geometry().allocate('random', seed=6)
+        w2 = E2.range_geometry().allocate('random', seed=6, symmetry=True)
     
         lhs2 = E2.direct(u2).dot(w2)
         rhs2 = u2.dot(E2.adjoint(w2))
@@ -636,7 +636,7 @@ class TestGradients(CCPiTestClass):
         E3 = SymmetrisedGradientOperator(Grad3.range_geometry())
         numpy.random.seed(1)
         u3 = E3.domain_geometry().allocate('random', seed=5)
-        w3 = E3.range_geometry().allocate('random', seed=6)
+        w3 = E3.range_geometry().allocate('random', seed=6, symmetry=True)
     
         lhs3 = E3.direct(u3).dot(w3)
         rhs3 = u3.dot(E3.adjoint(w3))
